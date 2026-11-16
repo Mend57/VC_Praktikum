@@ -1,0 +1,11 @@
+# Build directories
+cmake-build-*/
+
+# IDE
+.idea/
+
+# Compiled files
+*.o
+*.a
+*.so
+*.exe
