@@ -48,6 +48,52 @@ void Scene::setRobotInitialPosition()
 	robotTransform.setRotation(angleAxis(glm::radians(-50.0f), glm::vec3(0, 1, 0)));
 }
 
+void Scene::drawRobot() {
+	// Robot
+	glm::mat4 robotMatrix = robotTransform.getMatrix();
+	// Torso
+	glm::mat4 torsoMatrix = robotMatrix * torsoTransform.getMatrix();
+	drawRobotPart(robotMatrix, torsoTransform);
+	// Head
+	drawRobotPart(torsoMatrix, headTransform);
+	// Upper arms
+	drawRobotPart(torsoMatrix, leftUpperArmTransform);
+	drawRobotPart(torsoMatrix, rightUpperArmTransform);
+	// Lower arms
+	drawRobotPart(torsoMatrix * leftUpperArmTransform.getMatrix(), leftLowerArmTransform);
+	drawRobotPart(torsoMatrix * rightUpperArmTransform.getMatrix(), rightLowerArmTransform);
+	// Legs
+	drawRobotPart(torsoMatrix, leftLegTransform);
+	drawRobotPart(torsoMatrix, rightLegTransform);
+}
+
+void Scene::robotWalk() {
+	const float angle = glm::radians(30.0f) * std::sin(animationTime * 4.0f);
+
+	leftLegTransform = initialLeftLegTransform;
+	leftLegTransform.rotateAroundPoint(glm::vec3(-0.3f, -0.45f, 0.0f), glm::vec3(angle, 0.0f, 0.0f));
+
+	rightLegTransform = initialRightLegTransform;
+	rightLegTransform.rotateAroundPoint(glm::vec3(0.3f, -0.45f, 0.0f), glm::vec3(-angle, 0.0f, 0.0f));
+
+	leftUpperArmTransform = initialLeftUpperArmTransform;
+	leftUpperArmTransform.rotateAroundPoint(glm::vec3(-0.3f, 0.3f, 0.0f), glm::vec3(-angle, 0.0f, 0.0f));
+
+	rightUpperArmTransform = initialRightUpperArmTransform;
+	rightUpperArmTransform.rotateAroundPoint(glm::vec3(0.3f, 0.3f, 0.0f),glm::vec3(angle, 0.0f, 0.0f));
+
+	const float leftLowerArmAngle = glm::radians(-30.0f) * std::max(0.0f, std::sin(animationTime * 4.0f));
+	const float rightLowerArmAngle = glm::radians(-30.0f) * std::max(0.0f, -std::sin(animationTime * 4.0f));
+
+	leftLowerArmTransform = initialLeftLowerArmTransform;
+	leftLowerArmTransform.rotateAroundPoint(glm::vec3(0.0f, -0.35f, 0.0f),glm::vec3(leftLowerArmAngle, 0.0f, 0.0f));
+
+	rightLowerArmTransform = initialRightLowerArmTransform;
+	rightLowerArmTransform.rotateAroundPoint(glm::vec3(0.0f, -0.35f, 0.0f),glm::vec3(rightLowerArmAngle, 0.0f, 0.0f));
+}
+
+
+
 void Scene::setupBuffers()
 {
 	// Setup VBO
@@ -135,25 +181,7 @@ void Scene::render(float dt)
 
 	// glDrawElements(GL_TRIANGLES, sizeof(cubeInd) / sizeof(int), GL_UNSIGNED_INT, nullptr);
 
-	// Robot
-	glm::mat4 robotMatrix = robotTransform.getMatrix();
-	// Torso
-	glm::mat4 torsoMatrix = robotMatrix * torsoTransform.getMatrix();
-	drawRobotPart(robotMatrix, torsoTransform);
-	// Head
-	drawRobotPart(torsoMatrix, headTransform);
-	// Left arm
-	glm::mat4 leftUpperArmMatrix = torsoMatrix * leftUpperArmTransform.getMatrix();
-	drawRobotPart(torsoMatrix, leftUpperArmTransform);
-	// Right arm
-	glm::mat4 rightUpperArmMatrix = torsoMatrix * rightUpperArmTransform.getMatrix();
-	drawRobotPart(torsoMatrix, rightUpperArmTransform);
-	// Lower arms
-	drawRobotPart(leftUpperArmMatrix, leftLowerArmTransform);
-	drawRobotPart(rightUpperArmMatrix, rightLowerArmTransform);
-	// Legs
-	drawRobotPart(torsoMatrix, leftLegTransform);
-	drawRobotPart(torsoMatrix, rightLegTransform);
+	drawRobot();
 
 	// Unbind VAO
 	glBindVertexArray(0);
@@ -164,29 +192,7 @@ void Scene::update(float dt)
 	animationTime += dt;
 
 	robotTransform.rotate(angleAxis(glm::radians(90.0f) * dt, glm::vec3(0.0f, 1.0f, 0.0f)));
-
-	const float angle = glm::radians(30.0f) * std::sin(animationTime * 4.0f);
-
-	leftLegTransform = initialLeftLegTransform;
-	leftLegTransform.rotateAroundPoint(glm::vec3(-0.3f, -0.45f, 0.0f), glm::vec3(angle, 0.0f, 0.0f));
-
-	rightLegTransform = initialRightLegTransform;
-	rightLegTransform.rotateAroundPoint(glm::vec3(0.3f, -0.45f, 0.0f), glm::vec3(-angle, 0.0f, 0.0f));
-
-	leftUpperArmTransform = initialLeftUpperArmTransform;
-	leftUpperArmTransform.rotateAroundPoint(glm::vec3(-0.3f, 0.3f, 0.0f), glm::vec3(-angle, 0.0f, 0.0f));
-
-	rightUpperArmTransform = initialRightUpperArmTransform;
-	rightUpperArmTransform.rotateAroundPoint(glm::vec3(0.3f, 0.3f, 0.0f),glm::vec3(angle, 0.0f, 0.0f));
-
-	const float leftLowerArmAngle = glm::radians(-30.0f) * std::max(0.0f, std::sin(animationTime * 4.0f));
-	const float rightLowerArmAngle = glm::radians(-30.0f) * std::max(0.0f, -std::sin(animationTime * 4.0f));
-
-	leftLowerArmTransform = initialLeftLowerArmTransform;
-	leftLowerArmTransform.rotateAroundPoint(glm::vec3(0.0f, -0.35f, 0.0f),glm::vec3(leftLowerArmAngle, 0.0f, 0.0f));
-
-	rightLowerArmTransform = initialRightLowerArmTransform;
-	rightLowerArmTransform.rotateAroundPoint(glm::vec3(0.0f, -0.35f, 0.0f),glm::vec3(rightLowerArmAngle, 0.0f, 0.0f));
+	robotWalk();
 }
 
 OpenGLWindow * Scene::getWindow()

@@ -27,6 +27,8 @@ public:
 
 private:
 	void drawRobotPart(const glm::mat4& parentMatrix, Transform& transform);
+	void drawRobot();
+	void robotWalk();
 	void setRobotInitialScale();
 	void setRobotInitialPosition();
 	void setupBuffers();
