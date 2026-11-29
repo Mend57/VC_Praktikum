@@ -1,7 +1,5 @@
 #include "Scene.h"
-#include <AssetManager.h>
-
-#include <cmath>
+#include "CubeWithNormalsColored.h"
 
 Scene::Scene(OpenGLWindow * window) :
 	m_window(window)
@@ -14,7 +12,7 @@ Scene::~Scene()
 
 void Scene::drawRobotPart(const glm::mat4& parentMatrix, Transform& transform) {
 	m_shader->setUniform("model", parentMatrix * transform.getMatrix(), false);
-	glDrawElements(GL_TRIANGLES, sizeof(cubeInd) / sizeof(int), GL_UNSIGNED_INT, nullptr);
+	glDrawArrays(GL_TRIANGLES, 0, 36);
 }
 
 void Scene::setRobotInitialScale()
@@ -45,7 +43,7 @@ void Scene::setRobotInitialPosition()
 	leftLowerArmTransform.setPosition(glm::vec3(0.0f, -1.15f, 0.0f));
 	rightLowerArmTransform.setPosition(glm::vec3(0.0f, -1.15f, 0.0f));
 
-	robotTransform.setRotation(angleAxis(glm::radians(-50.0f), glm::vec3(0, 1, 0)));
+	robotTransform.setRotation(angleAxis(glm::radians(-45.0f), glm::vec3(0, 1, 0)));
 }
 
 void Scene::drawRobot() {
@@ -99,22 +97,23 @@ void Scene::setupBuffers()
 	// Setup VBO
 	glGenBuffers(1, &vboID);
 	glBindBuffer(GL_ARRAY_BUFFER, vboID);
-	glBufferData(GL_ARRAY_BUFFER, sizeof(cubeVert), cubeVert, GL_STATIC_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, sizeof(cubeVertWithNormalsColored), cubeVertWithNormalsColored, GL_STATIC_DRAW);
 
 	// Setup VAO
 	glGenVertexArrays(1, &vaoID);
 	glBindVertexArray(vaoID);
 
-	glVertexAttribPointer(0, 3, GL_FLOAT, false, 6 * sizeof(float), nullptr);
+	// Position
+	glVertexAttribPointer(0, 3, GL_FLOAT, false, 9 * sizeof(float), nullptr);
 	glEnableVertexAttribArray(0);
 
-	glVertexAttribPointer(1, 3, GL_FLOAT, false, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+	// Normals
+	glVertexAttribPointer(1, 3, GL_FLOAT, false, 9 * sizeof(float), (void*)(3 * sizeof(float)));
 	glEnableVertexAttribArray(1);
 
-	// Setup IBO
-	glGenBuffers(1, &iboID);
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iboID);
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(cubeInd), cubeInd, GL_STATIC_DRAW);
+	// Color
+	glVertexAttribPointer(2, 3, GL_FLOAT, false, 9 * sizeof(float), (void*)(6 * sizeof(float)));
+	glEnableVertexAttribArray(2);
 
 	// Unbind
 	glBindVertexArray(0);
@@ -140,10 +139,12 @@ bool Scene::init()
 
 		// Enable depth testing
 		glEnable(GL_DEPTH_TEST);
-		glDepthFunc(GL_GREATER);
-		glClearDepth(0.0);
+		glDepthFunc(GL_LESS);
+		glClearDepth(1.0);
 
 		glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+		lightTransform.setScale(glm::vec3(0.1f));
 
 		// Initialize robot
 		setRobotInitialPosition();
@@ -166,22 +167,31 @@ bool Scene::init()
 
 void Scene::render(float dt)
 {
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glm::mat4 viewMatrix = lookAt(cameraPosition, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+	glm::mat4 projectionMatrix = glm::perspective(glm::radians(30.0f), 1.0f / 1.0f, 0.1f, 100.0f);
 
 	m_shader->use();
+	m_shader->setUniform("view", viewMatrix, false);
+	m_shader->setUniform("projection", projectionMatrix, false);
 	m_shader->setUniform("time", animationTime);
+	m_shader->setUniform("viewPosition", cameraPosition);
 
-	// // Rotate cube
-	// glm::quat rotation = angleAxis(glm::radians(90.0f) * dt, glm::vec3(0, 1, 0)) * angleAxis(glm::radians(90.0f) * dt, glm::vec3(1, 0, 0));
-	// cubeTransform.rotate(rotation);
-	// m_shader->setUniform("model", cubeTransform.getMatrix(), false);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	// Activate VAO
 	glBindVertexArray(vaoID);
 
-	// glDrawElements(GL_TRIANGLES, sizeof(cubeInd) / sizeof(int), GL_UNSIGNED_INT, nullptr);
+	// Light
+	glm::vec3 lightPosition(2.0f * std::cos(animationTime), 1.0f, 2.0f * std::sin(animationTime));
+	lightTransform.setPosition(lightPosition);
+	m_shader->setUniform("lightPosition", lightPosition);
+	m_shader->setUniform("lightColor", glm::vec3(1.0f, 1.0f, 1.0f));
 
 	drawRobot();
+
+	// Draw light source
+	m_shader->setUniform("model", lightTransform.getMatrix(), false);
+	glDrawArrays(GL_TRIANGLES, 0, 36);
 
 	// Unbind VAO
 	glBindVertexArray(0);
@@ -191,7 +201,6 @@ void Scene::update(float dt)
 {
 	animationTime += dt;
 
-	robotTransform.rotate(angleAxis(glm::radians(90.0f) * dt, glm::vec3(0.0f, 1.0f, 0.0f)));
 	robotWalk();
 }
 

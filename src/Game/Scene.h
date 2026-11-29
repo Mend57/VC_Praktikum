@@ -2,10 +2,10 @@
 
 #include "OpenGLWindow.h"
 #include "Transform.h"
-#include "Cube.h"
 #include <ShaderProgram.h>
 #include <memory>
 #include <AssetManager.h>
+#include <cmath>
 
 class Scene
 {
@@ -38,8 +38,10 @@ private:
     ShaderProgram* m_shader;
     GLuint vaoID, vboID, iboID;
 	float animationTime = 0.0f;
+	Transform lightTransform;
 
-	// Transform cubeTransform;
+	glm::vec3 cameraPosition = glm::vec3(0.0f, 0.0f, 4.0f);
+
 	Transform robotTransform;
 	Transform torsoTransform;
 	Transform headTransform;
