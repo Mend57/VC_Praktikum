@@ -174,7 +174,6 @@ void Scene::render(float dt)
 	m_shader->setUniform("view", viewMatrix, false);
 	m_shader->setUniform("projection", projectionMatrix, false);
 	m_shader->setUniform("time", animationTime);
-	m_shader->setUniform("viewPosition", cameraPosition);
 
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
